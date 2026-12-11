@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FaceVerify.Api/FaceVerify.Api.csproj" />
+    <Project Path="src/FaceVerify.Client/FaceVerify.Client.csproj" />
+    <Project Path="src/FaceVerify.Core/FaceVerify.Core.csproj" />
+    <Project Path="src/FaceVerify.Infrastructure/FaceVerify.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FaceVerify.Api.Tests/FaceVerify.Api.Tests.csproj" />
+    <Project Path="tests/FaceVerify.Client.Tests/FaceVerify.Client.Tests.csproj" />
+    <Project Path="tests/FaceVerify.Tests/FaceVerify.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/FaceVerify.LoadTest/FaceVerify.LoadTest.csproj" />
+  </Folder>
+</Solution>

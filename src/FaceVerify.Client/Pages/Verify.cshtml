@@ -1,0 +1,128 @@
+@page
+@model VerifyModel
+@{
+    ViewData["Title"] = "Verify";
+}
+
+<h1>Verify a face (1:1)</h1>
+<p class="muted">
+    Compares a probe image with the template stored for one subject. A non-match is still an
+    HTTP 200 with <code>verified: false</code>; only transport and validation failures are errors.
+</p>
+
+@if (Model.Result is not null)
+{
+    if (Model.Result.Success)
+    {
+        var result = Model.Result.Value!;
+        <div class="alert @(result.Verified ? "success" : "warning")">
+            <strong>@(result.Verified ? "Verified" : "Not verified")</strong>
+            <span class="badge @(result.Verified ? "success" : "warning")">@result.Reason</span>
+
+            <dl class="kv">
+                <dt>Similarity</dt>
+                <dd>@result.Similarity.ToString("0.0000")</dd>
+                <dt>Distance</dt>
+                <dd>@result.Distance.ToString("0.0000")</dd>
+                <dt>Threshold</dt>
+                <dd>@result.Threshold.ToString("0.00")</dd>
+                <dt>Confidence</dt>
+                <dd>@result.Confidence.ToString("0.00")%</dd>
+                <dt>Liveness</dt>
+                <dd>
+                    @if (!result.Liveness.Evaluated)
+                    {
+                        <span class="muted">not evaluated (@result.Liveness.Reason)</span>
+                    }
+                    else
+                    {
+                        <span class="badge @(result.Liveness.Passed ? "success" : "error")">
+                            @(result.Liveness.Passed ? "live" : "spoof")
+                        </span>
+                        @if (result.Liveness.Score is { } score)
+                        {
+                            <span class="muted">score @score.ToString("0.000")</span>
+                        }
+                    }
+                </dd>
+                <dt>Engine</dt>
+                <dd><code>@result.Engine</code></dd>
+                <dt>Latency</dt>
+                <dd>@result.LatencyMs.ToString("0.0") ms</dd>
+                <dt>Request ID</dt>
+                <dd><code>@result.RequestId</code></dd>
+            </dl>
+
+            @if (!result.Verified)
+            {
+                <p class="hint">
+                    <a asp-page="/Diagnose" asp-route-externalId="@Model.Form.ExternalId">Diagnose why this failed</a>
+                    — re-submit the same image on the diagnostic page to see every blocking factor.
+                </p>
+            }
+        </div>
+    }
+    else
+    {
+        <partial name="_ApiError" model="Model.Result.Error" />
+    }
+}
+
+<form method="post" enctype="multipart/form-data" class="card form">
+    <div asp-validation-summary="ModelOnly" class="field-error"></div>
+
+    <div class="field">
+        <label asp-for="Form.ExternalId"></label>
+        <input asp-for="Form.ExternalId" autocomplete="off" placeholder="user-123" />
+        <span asp-validation-for="Form.ExternalId" class="field-error"></span>
+    </div>
+
+    <div class="field">
+        <label asp-for="Form.Image"></label>
+        <input asp-for="Form.Image" type="file"
+               accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" data-file-input />
+        <p class="hint" data-file-hint>PNG, JPEG, or WebP · 1 KiB–4 MiB</p>
+        <span asp-validation-for="Form.Image" class="field-error"></span>
+    </div>
+
+    <div class="field-row">
+        <div class="field">
+            <label asp-for="Form.Threshold"></label>
+            <input asp-for="Form.Threshold" type="number" step="0.01" min="0.05" max="0.9" placeholder="0.35" />
+            <span asp-validation-for="Form.Threshold" class="field-error"></span>
+        </div>
+        <div class="field checkbox-field">
+            <label class="checkbox">
+                <input asp-for="Form.RequireLiveness" />
+                <span>@Html.DisplayNameFor(m => m.Form.RequireLiveness)</span>
+            </label>
+        </div>
+    </div>
+
+    @if (Model.DevHeadersEnabled)
+    {
+        <div class="field-row dev-only">
+            <div class="field">
+                <label asp-for="Form.DevPersona"></label>
+                <input asp-for="Form.DevPersona" autocomplete="off" placeholder="blank = derive from image" />
+            </div>
+            <div class="field">
+                <label asp-for="Form.DevLiveness"></label>
+                <select asp-for="Form.DevLiveness">
+                    <option value="auto">Auto (mock default)</option>
+                    <option value="live">Simulate live</option>
+                    <option value="spoof">Simulate spoof</option>
+                </select>
+            </div>
+        </div>
+        <p class="hint dev-only">
+            Leave the persona blank to derive a distinct identity from each image's bytes.
+            Enter the same persona on every request to simulate one person across photos.
+        </p>
+    }
+
+    <div class="actions">
+        <button type="submit">Verify</button>
+        <a class="button secondary" asp-page="/Enroll">Enroll a face</a>
+    </div>
+</form>

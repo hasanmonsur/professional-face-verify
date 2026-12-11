@@ -1,0 +1,75 @@
+@page
+@model SubjectModel
+@{
+    ViewData["Title"] = "Subjects";
+}
+
+<h1>Subject metadata</h1>
+<p class="muted">
+    Reads non-biometric metadata and can irreversibly delete a subject and its template.
+    Lookup needs <code>subjects:read</code>; deletion needs <code>subjects:write</code>.
+</p>
+
+@if (Model.DeletedId is not null)
+{
+    <div class="alert success">
+        <strong>Deleted subject @Model.DeletedId.</strong>
+        The template and metadata are gone; verification for this ID now returns <code>not_found</code>.
+    </div>
+}
+
+@if (Model.Lookup is not null)
+{
+    if (Model.Lookup.Success)
+    {
+        var subject = Model.Lookup.Value!;
+        <div class="card">
+            <h2>@subject.ExternalId</h2>
+            <dl class="kv">
+                <dt>Subject ID</dt>
+                <dd><code>@subject.SubjectId</code></dd>
+                <dt>Display name</dt>
+                <dd>@(subject.DisplayName ?? "(none)")</dd>
+                <dt>Engine</dt>
+                <dd><code>@subject.Engine</code></dd>
+                <dt>Template version</dt>
+                <dd>@subject.TemplateVersion</dd>
+                <dt>Images</dt>
+                <dd>@subject.ImagesCount</dd>
+                <dt>Quality</dt>
+                <dd>@subject.Quality.ToString("0.00")</dd>
+                <dt>Consent</dt>
+                <dd>@subject.ConsentVersion &middot; @subject.ConsentAt.ToLocalTime().ToString("u")</dd>
+                <dt>Updated</dt>
+                <dd>@subject.UpdatedAt.ToLocalTime().ToString("u")</dd>
+            </dl>
+
+            <form method="post" asp-page-handler="Delete" class="inline-form">
+                <input type="hidden" asp-for="Form.ExternalId" />
+                <button type="submit" class="button danger"
+                        data-confirm="Delete @subject.ExternalId and its biometric template? This cannot be undone.">
+                    Delete subject
+                </button>
+            </form>
+        </div>
+    }
+    else
+    {
+        <partial name="_ApiError" model="Model.Lookup.Error" />
+    }
+}
+
+<form method="post" asp-page-handler="Lookup" class="card form">
+    <div asp-validation-summary="ModelOnly" class="field-error"></div>
+
+    <div class="field">
+        <label asp-for="Form.ExternalId"></label>
+        <input asp-for="Form.ExternalId" autocomplete="off" placeholder="user-123" />
+        <span asp-validation-for="Form.ExternalId" class="field-error"></span>
+    </div>
+
+    <div class="actions">
+        <button type="submit">Look up</button>
+        <a class="button secondary" asp-page="/Enroll">Enroll a face</a>
+    </div>
+</form>

@@ -1,0 +1,96 @@
+# Local integration stack: PostgreSQL + FaceVerify.
+#
+# This runs the API in Development with the MOCK engine and PostgreSQL storage, so it
+# exercises the real schema/repositories/audit path without a model or GPU. Production
+# requires Engine:Mode=Native, ASPNETCORE_ENVIRONMENT=Production, secrets from a manager,
+# and read-only model/lib mounts (see docs/RUNBOOK.md and deploy/k8s/).
+#
+#   docker compose -f deploy/docker-compose.yml up --build
+#   API:      http://127.0.0.1:5080
+#   Postgres: 127.0.0.1:5433 (dev credentials below)
+
+name: faceverify
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: faceverify
+      POSTGRES_USER: faceverify
+      POSTGRES_PASSWORD: faceverify_dev_password
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U faceverify -d faceverify"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    security_opt:
+      - no-new-privileges:true
+
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      Storage__Mode: Postgres
+      Storage__AutoMigrate: "true"
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=faceverify;Username=faceverify;Password=faceverify_dev_password;Maximum Pool Size=40;Minimum Pool Size=5;Timeout=5;Command Timeout=5;Application Name=faceverify-compose"
+
+      Engine__Mode: Mock
+      Engine__ModelId: mock
+      Engine__EmbeddingDimension: "512"
+      Engine__SupportsLiveness: "true"
+      Engine__CommercialUseAcknowledged: "true"
+
+      Face__RequireLivenessOnVerify: "false"
+      Face__Enrollment__RequireLiveness: "false"
+
+      Limits__VerifyRequestsPerSecond: "100000"
+      Limits__VerifyBurst: "100000"
+      Limits__EnrollRequestsPerSecond: "10000"
+      Limits__EnrollBurst: "10000"
+      Limits__AdminRequestsPerSecond: "1000"
+      Limits__AdminBurst: "1000"
+
+      Audit__Enabled: "true"
+      Audit__VerificationSampleRate: "1.0"
+
+      # Development-only values. Never reuse these.
+      Security__Keys__1: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+      Security__CurrentKekVersion: "1"
+      Security__ApiKeyPepperBase64: "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA="
+      Security__AuditHmacBase64: "YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODk="
+      Security__AdminKey: "dev-admin-key-change-me"
+      Security__ApiKeyCacheSeconds: "0"
+
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=256m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080;
+          printf "GET /health/live HTTP/1.0\r\n\r\n" >&3;
+          grep -q "200 OK" <&3'
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+
+volumes:
+  pgdata:

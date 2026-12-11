@@ -1,0 +1,13 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: faceverify-api
+  namespace: faceverify
+  labels:
+    app.kubernetes.io/name: faceverify
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: faceverify
+      app.kubernetes.io/component: api

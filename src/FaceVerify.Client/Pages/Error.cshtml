@@ -1,0 +1,17 @@
+@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<section class="card">
+    <h1>Something went wrong</h1>
+    <p>The client could not complete the request. Check the API configuration and try again.</p>
+    @if (!string.IsNullOrEmpty(Model.RequestId))
+    {
+        <p class="muted">Request ID: <code>@Model.RequestId</code></p>
+    }
+    <div class="actions">
+        <a class="button" asp-page="/Index">Back to overview</a>
+    </div>
+</section>

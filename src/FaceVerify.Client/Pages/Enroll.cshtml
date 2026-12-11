@@ -1,0 +1,105 @@
+@page
+@model EnrollModel
+@{
+    ViewData["Title"] = "Enroll";
+}
+
+<h1>Enroll a subject</h1>
+<p class="muted">
+    Registers one person from 1–5 face images. Re-enrolling the same external ID without
+    <em>replace</em> returns <code>409 conflict</code>; with <em>replace</em> the template is
+    replaced atomically.
+</p>
+
+@if (Model.Result is not null)
+{
+    if (Model.Result.Success)
+    {
+        var enrolled = Model.Result.Value!;
+        <div class="alert success">
+            <strong>@(enrolled.Replaced ? "Replaced" : "Enrolled") @enrolled.ExternalId</strong>
+            <dl class="kv">
+                <dt>Subject ID</dt>
+                <dd><code>@enrolled.SubjectId</code></dd>
+                <dt>Images accepted</dt>
+                <dd>@enrolled.ImagesAccepted</dd>
+                <dt>Quality</dt>
+                <dd>@enrolled.Quality.ToString("0.00")</dd>
+                <dt>Template version</dt>
+                <dd>@enrolled.TemplateVersion</dd>
+                <dt>Engine</dt>
+                <dd><code>@enrolled.Engine</code></dd>
+                <dt>Updated</dt>
+                <dd>@enrolled.UpdatedAt.ToLocalTime().ToString("u")</dd>
+            </dl>
+        </div>
+    }
+    else
+    {
+        <partial name="_ApiError" model="Model.Result.Error" />
+    }
+}
+
+<form method="post" enctype="multipart/form-data" class="card form">
+    <div asp-validation-summary="ModelOnly" class="field-error"></div>
+
+    <div class="field">
+        <label asp-for="Form.ExternalId"></label>
+        <input asp-for="Form.ExternalId" autocomplete="off" placeholder="user-123" />
+        <span asp-validation-for="Form.ExternalId" class="field-error"></span>
+    </div>
+
+    <div class="field">
+        <label asp-for="Form.DisplayName"></label>
+        <input asp-for="Form.DisplayName" autocomplete="off" placeholder="Alice Example" />
+        <span asp-validation-for="Form.DisplayName" class="field-error"></span>
+    </div>
+
+    <div class="field-row">
+        <div class="field">
+            <label asp-for="Form.ConsentVersion"></label>
+            <input asp-for="Form.ConsentVersion" />
+            <span asp-validation-for="Form.ConsentVersion" class="field-error"></span>
+        </div>
+        <div class="field checkbox-field">
+            <label class="checkbox">
+                <input asp-for="Form.Replace" />
+                <span>@Html.DisplayNameFor(m => m.Form.Replace)</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="field">
+        <label asp-for="Form.Images"></label>
+        <input asp-for="Form.Images" type="file" multiple
+               accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" data-file-input />
+        <p class="hint" data-file-hint>PNG, JPEG, or WebP · 1 KiB–4 MiB each · up to 5 files</p>
+        <p class="hint">All images must be the same person. Enroll each person separately.</p>
+        <span asp-validation-for="Form.Images" class="field-error"></span>
+    </div>
+
+    <div class="field checkbox-field">
+        <label class="checkbox">
+            <input asp-for="Form.Consent" />
+            <span>@Html.DisplayNameFor(m => m.Form.Consent)</span>
+        </label>
+        <span asp-validation-for="Form.Consent" class="field-error"></span>
+    </div>
+
+    @if (Model.DevHeadersEnabled)
+    {
+        <div class="field dev-only">
+            <label asp-for="Form.DevPersona"></label>
+            <input asp-for="Form.DevPersona" autocomplete="off" placeholder="blank = derive from image" />
+            <p class="hint">
+                Development only. Leave blank to derive a distinct identity from each image's
+                bytes; enter the same persona on every photo to simulate one person.
+            </p>
+        </div>
+    }
+
+    <div class="actions">
+        <button type="submit">Enroll subject</button>
+        <a class="button secondary" asp-page="/Subject">Look up a subject</a>
+    </div>
+</form>

@@ -1,0 +1,188 @@
+@page
+@model DiagnoseModel
+@{
+    ViewData["Title"] = "Verify Diagnosis";
+}
+
+<h1>Verification Diagnosis</h1>
+<p class="muted">
+    Returns a detailed breakdown of why a verification decision was made. This does not change
+    any state and can be run on any probe image, enrolled or not.
+</p>
+
+@if (Model.Result is not null)
+{
+    var result = Model.Result.Value!;
+
+    if (Model.Result.Success)
+    {
+        <div class="card">
+            <h2>@result.ExternalId</h2>
+            <dl class="kv">
+                <dt>Subject found</dt>
+                <dd>@(result.SubjectFound ? "Yes" : "No")</dd>
+                @if (result.SubjectFound)
+                {
+                    <dt>Subject engine</dt>
+                    <dd><code>@result.SubjectEngineId</code> (dim @result.SubjectEmbeddingDim, transform v@result.SubjectTransformVersion)</dd>
+                    <dt>Current transform version</dt>
+                    <dd>v@result.CurrentTransformVersion</dd>
+                    <dt>Engine compatible</dt>
+                    <dd class="@(result.EngineCompatible ? "success" : "error")">@(result.EngineCompatible ? "Yes" : "No")</dd>
+                    <dt>Template readable</dt>
+                    <dd class="@(result.TemplateReadable ? "success" : "error")">@(result.TemplateReadable ? "Yes" : "No")</dd>
+                }
+                <dt>Decision</dt>
+                <dd class="@(result.Decision.Verified ? "success" : "error")">
+                    <strong>@(result.Decision.Verified ? "Verified" : "Not verified")</strong> — @result.Decision.Reason
+                </dd>
+                <dt>Require liveness</dt>
+                <dd>@(result.Decision.RequireLiveness ? "Yes" : "No")</dd>
+                <dt>Liveness satisfied</dt>
+                <dd class="@(result.Decision.LivenessSatisfied ? "success" : "error")">@(result.Decision.LivenessSatisfied ? "Yes" : "No")</dd>
+            </dl>
+
+            <h3>Probe image analysis</h3>
+            <dl class="kv">
+                <dt>Faces detected</dt>
+                <dd>@result.Analysis.FaceCount</dd>
+                <dt>Detection score</dt>
+                <dd>@result.Analysis.DetectionScore.ToString("0.000")</dd>
+                <dt>Face area ratio</dt>
+                <dd>@result.Analysis.FaceAreaRatio.ToString("P2")</dd>
+                <dt>Embedding present</dt>
+                <dd class="@(result.Analysis.EmbeddingPresent ? "success" : "error")">@(result.Analysis.EmbeddingPresent ? "Yes" : "No")</dd>
+                @if (result.Analysis.EmbeddingDim is { } dim)
+                {
+                    <dt>Embedding dimension</dt>
+                    <dd>@dim</dd>
+                }
+                <dt>Liveness evaluated</dt>
+                <dd>@(result.Analysis.LivenessEvaluated ? "Yes" : "No")</dd>
+                @if (result.Analysis.LivenessPassed is { } passed)
+                {
+                    <dt>Liveness passed</dt>
+                    <dd class="@(passed ? "success" : "error")">@(passed ? "Yes" : "No")</dd>
+                }
+                @if (result.Analysis.LivenessScore is { } score)
+                {
+                    <dt>Liveness score</dt>
+                    <dd>@score.ToString("0.000")</dd>
+                }
+                @if (!string.IsNullOrEmpty(result.Analysis.LivenessReason))
+                {
+                    <dt>Liveness reason</dt>
+                    <dd>@result.Analysis.LivenessReason</dd>
+                }
+                <dt>Engine latency</dt>
+                <dd>@result.Analysis.LatencyMs.ToString("0.0") ms</dd>
+            </dl>
+
+            @if (result.Distance is { } dist)
+            {
+                <h3>Distance breakdown</h3>
+                <dl class="kv">
+                    <dt>Similarity</dt>
+                    <dd>@dist.Similarity.ToString("0.0000")</dd>
+                    <dt>Distance</dt>
+                    <dd>@dist.Distance.ToString("0.0000")</dd>
+                    <dt>Threshold</dt>
+                    <dd>@dist.Threshold.ToString("0.00")</dd>
+                    <dt>Within threshold</dt>
+                    <dd class="@(dist.WithinThreshold ? "success" : "error")">@(dist.WithinThreshold ? "Yes" : "No")</dd>
+                    <dt>Confidence</dt>
+                    <dd>@dist.Confidence.ToString("0.00")%</dd>
+                    <dt>Template decrypted</dt>
+                    <dd class="@(dist.TemplateDecrypted ? "success" : "error")">@(dist.TemplateDecrypted ? "Yes" : "No")</dd>
+                </dl>
+            }
+
+            @if (result.Decision.Blockers.Length > 0)
+            {
+                <h3>Blockers</h3>
+                <ul class="list">
+                    @foreach (var blocker in result.Decision.Blockers)
+                    {
+                        <li>@blocker</li>
+                    }
+                </ul>
+            }
+
+            @if (result.Suggestions.Length > 0)
+            {
+                <h3>Suggestions</h3>
+                <ul class="list">
+                    @foreach (var suggestion in result.Suggestions)
+                    {
+                        <li>@suggestion</li>
+                    }
+                </ul>
+            }
+
+            <p class="muted">Request ID: <code>@result.RequestId</code></p>
+        </div>
+    }
+    else
+    {
+        <partial name="_ApiError" model="Model.Result.Error" />
+    }
+}
+
+<form method="post" enctype="multipart/form-data" class="card form">
+    <div asp-validation-summary="ModelOnly" class="field-error"></div>
+
+    <div class="field">
+        <label asp-for="Form.ExternalId"></label>
+        <input asp-for="Form.ExternalId" autocomplete="off" placeholder="user-123" />
+        <span asp-validation-for="Form.ExternalId" class="field-error"></span>
+    </div>
+
+    <div class="field">
+        <label asp-for="Form.Image"></label>
+        <input asp-for="Form.Image" type="file"
+               accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" data-file-input />
+        <p class="hint" data-file-hint>PNG, JPEG, or WebP · 1 KiB–4 MiB</p>
+        <span asp-validation-for="Form.Image" class="field-error"></span>
+    </div>
+
+    <div class="field-row">
+        <div class="field">
+            <label asp-for="Form.Threshold"></label>
+            <input asp-for="Form.Threshold" type="number" step="0.01" min="0.05" max="0.9" placeholder="0.35" />
+            <span asp-validation-for="Form.Threshold" class="field-error"></span>
+        </div>
+        <div class="field checkbox-field">
+            <label class="checkbox">
+                <input asp-for="Form.RequireLiveness" />
+                <span>@Html.DisplayNameFor(m => m.Form.RequireLiveness)</span>
+            </label>
+        </div>
+    </div>
+
+    @if (Model.DevHeadersEnabled)
+    {
+        <div class="field-row dev-only">
+            <div class="field">
+                <label asp-for="Form.DevPersona"></label>
+                <input asp-for="Form.DevPersona" autocomplete="off" placeholder="blank = derive from image" />
+            </div>
+            <div class="field">
+                <label asp-for="Form.DevLiveness"></label>
+                <select asp-for="Form.DevLiveness">
+                    <option value="auto">Auto (mock default)</option>
+                    <option value="live">Simulate live</option>
+                    <option value="spoof">Simulate spoof</option>
+                </select>
+            </div>
+        </div>
+        <p class="hint dev-only">
+            Leave the persona blank to derive a distinct identity from each image's bytes.
+            Enter the same persona on every request to simulate one person across photos.
+        </p>
+    }
+
+    <div class="actions">
+        <button type="submit">Diagnose</button>
+        <a class="button secondary" asp-page="/Verify">Verify</a>
+    </div>
+</form>

@@ -1,0 +1,30 @@
+# Build output
+**/bin/
+**/obj/
+**/TestResults/
+**/*.user
+**/*.suo
+
+# VCS / IDE
+.git
+.gitignore
+.vs/
+.vscode/
+.idea/
+*.swp
+
+# Local tooling and docs (the API image does not need them)
+tests/
+tools/
+docs/
+deploy/
+scripts/
+*.md
+
+# Local configuration / secrets
+.env
+.env.*
+appsettings.Local.json
+*.pfx
+*.pem
+*.key

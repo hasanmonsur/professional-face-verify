@@ -1,0 +1,73 @@
+@page
+@model LivenessModel
+@{
+    ViewData["Title"] = "Liveness";
+}
+
+<h1>Liveness / anti-spoof</h1>
+<p class="muted">
+    Runs the anti-spoofing model against a single image. This does not require an enrolled subject
+    and needs the <code>verify</code> scope.
+</p>
+
+@if (Model.Result is not null)
+{
+    if (Model.Result.Success)
+    {
+        var result = Model.Result.Value!;
+        <div class="alert @(result.Passed ? "success" : "warning")">
+            <strong>@(result.Passed ? "Live face detected" : "Spoof suspected")</strong>
+            <span class="badge @(result.Passed ? "success" : "error")">@result.Reason</span>
+            <dl class="kv">
+                <dt>Score</dt>
+                <dd>@(result.Score?.ToString("0.000") ?? "n/a")</dd>
+                <dt>Latency</dt>
+                <dd>@result.LatencyMs.ToString("0.0") ms</dd>
+                <dt>Request ID</dt>
+                <dd><code>@result.RequestId</code></dd>
+            </dl>
+        </div>
+    }
+    else
+    {
+        <partial name="_ApiError" model="Model.Result.Error" />
+    }
+}
+
+<form method="post" enctype="multipart/form-data" class="card form">
+    <div asp-validation-summary="ModelOnly" class="field-error"></div>
+
+    <div class="field">
+        <label asp-for="Form.Image"></label>
+        <input asp-for="Form.Image" type="file"
+               accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" data-file-input />
+        <p class="hint" data-file-hint>PNG, JPEG, or WebP · 1 KiB–4 MiB</p>
+        <span asp-validation-for="Form.Image" class="field-error"></span>
+    </div>
+
+    @if (Model.DevHeadersEnabled)
+    {
+        <div class="field-row dev-only">
+            <div class="field">
+                <label asp-for="Form.DevPersona"></label>
+                <input asp-for="Form.DevPersona" autocomplete="off" placeholder="blank = derive from image" />
+            </div>
+            <div class="field">
+                <label asp-for="Form.DevLiveness"></label>
+                <select asp-for="Form.DevLiveness">
+                    <option value="auto">Auto (mock default)</option>
+                    <option value="live">Simulate live</option>
+                    <option value="spoof">Simulate spoof</option>
+                </select>
+            </div>
+        </div>
+        <p class="hint dev-only">
+            Leave the persona blank to derive a distinct identity from each image's bytes.
+            Enter the same persona on every request to simulate one person across photos.
+        </p>
+    }
+
+    <div class="actions">
+        <button type="submit">Check liveness</button>
+    </div>
+</form>

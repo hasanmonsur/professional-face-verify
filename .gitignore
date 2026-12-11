@@ -1,0 +1,44 @@
+# Build output
+bin/
+obj/
+TestResults/
+artifacts/
+*.user
+*.suo
+
+# IDE
+.vs/
+.vscode/
+.idea/
+
+# Local secrets and configuration
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+*.pfx
+*.pem
+*.key
+deploy/k8s/secret.yaml
+
+# Models and native artifacts (never commit weights or binaries)
+models/
+*.gguf
+*.so
+*.dll
+*.dylib
+!src/**/*.dll
+
+# Local model packs / archives (large; download separately)
+*.zip
+
+# Local test photos (biometric data)
+images*.jpeg
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/

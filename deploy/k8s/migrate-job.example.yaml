@@ -1,0 +1,87 @@
+# One-off schema and audit-partition migration.
+#
+# Apply this before the first rollout (and after upgrading to a release with schema changes):
+#
+#   kubectl apply -f deploy/k8s/migrate-job.example.yaml
+#   kubectl -n faceverify wait --for=condition=complete job/faceverify-migrate --timeout=300s
+#
+# It reuses the runtime security secret for KEK/pepper/audit-HMAC validation, but connects to
+# PostgreSQL with the DDL role from faceverify-migrate-secrets. The API's --migrate-only mode
+# applies the embedded schema under an advisory lock and exits without serving traffic.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: faceverify-migrate
+  namespace: faceverify
+  labels:
+    app.kubernetes.io/name: faceverify
+    app.kubernetes.io/component: migrate
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: faceverify
+        app.kubernetes.io/component: migrate
+    spec:
+      restartPolicy: Never
+      serviceAccountName: faceverify-api
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: faceverify:1.0.0
+          imagePullPolicy: IfNotPresent
+          args: ["--migrate-only"]
+          env:
+            # Migration-only process: no listener, no native model, no production traffic.
+            # The production guards remain relevant for the runtime Deployment.
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Development"
+            - name: Storage__Mode
+              value: "Postgres"
+            - name: Storage__AutoMigrate
+              value: "true"
+            - name: Engine__Mode
+              value: "Mock"
+            - name: Audit__Enabled
+              value: "false"
+            - name: Security__AdminKey
+              value: ""
+            # Explicit env wins over envFrom; use the DDL role here, not the runtime role.
+            - name: ConnectionStrings__Postgres
+              valueFrom:
+                secretKeyRef:
+                  name: faceverify-migrate-secrets
+                  key: ConnectionStrings__Postgres
+          envFrom:
+            - secretRef:
+                name: faceverify-secrets
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1"
+              memory: "512Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi

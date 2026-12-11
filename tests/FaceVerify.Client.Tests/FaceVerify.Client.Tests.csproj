@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      The API and the client are both web SDK projects, so each has an implicit
+      top-level-statements `Program` type. Alias the API reference so this test project can
+      name the API host entry point without colliding with the client's own `Program`.
+    -->
+    <ProjectReference Include="..\..\src\FaceVerify.Api\FaceVerify.Api.csproj">
+      <Aliases>ApiHost</Aliases>
+    </ProjectReference>
+    <ProjectReference Include="..\..\src\FaceVerify.Client\FaceVerify.Client.csproj" />
+    <Compile Include="..\Shared\TestSecrets.cs" Link="TestSupport\TestSecrets.cs" />
+    <Compile Include="..\Shared\TestImages.cs" Link="TestSupport\TestImages.cs" />
+  </ItemGroup>
+
+</Project>

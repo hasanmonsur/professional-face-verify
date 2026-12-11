@@ -1,0 +1,10 @@
+@model FaceVerify.Client.Models.ApiError
+
+<div class="alert error">
+    <strong>@Model.Code</strong>
+    <p>@Model.Message</p>
+    @if (!string.IsNullOrEmpty(Model.RequestId))
+    {
+        <p class="muted">API request ID: <code>@Model.RequestId</code></p>
+    }
+</div>

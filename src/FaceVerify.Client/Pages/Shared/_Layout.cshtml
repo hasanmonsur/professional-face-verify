@@ -1,0 +1,49 @@
+@inject IOptions<FaceVerifyApiOptions> ApiOptions
+@{
+    var api = ApiOptions.Value;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - FaceVerify Client</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" asp-page="/Index">FaceVerify <span>Client</span></a>
+            <nav class="nav">
+                <a asp-page="/Index">Overview</a>
+                <a asp-page="/Enroll">Enroll</a>
+                <a asp-page="/Verify">Verify</a>
+                <a asp-page="/Diagnose">Diagnose</a>
+                <a asp-page="/Liveness">Liveness</a>
+                <a asp-page="/Subject">Subjects</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        @if (!api.IsConfigured)
+        {
+            <div class="alert warning">
+                <strong>API key not configured.</strong>
+                Set <code>FaceVerifyApi:ApiKey</code> (user-secrets or <code>FaceVerifyApi__ApiKey</code>)
+                before using the enrollment and verification pages.
+            </div>
+        }
+
+        @RenderBody()
+    </main>
+
+    <footer class="footer">
+        <span>FaceVerify client integration</span>
+        <span>API: <code>@api.BaseUrl</code></span>
+    </footer>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,74 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: faceverify-config
+  namespace: faceverify
+  labels:
+    app.kubernetes.io/name: faceverify
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  ASPNETCORE_HTTP_PORTS: "8080"
+  DOTNET_TieredPGO: "1"
+  DOTNET_gcServer: "1"
+
+  Storage__Mode: "Postgres"
+  # Trust X-Forwarded-For/Proto from the ingress so audit/rate limiting see the real client.
+  # Only enable when the API is reachable exclusively through the ingress (NetworkPolicy);
+  # a directly reachable caller could otherwise spoof its source IP. ForwardLimit is 1.
+  Http__TrustForwardedHeaders: "true"
+  # The runtime role (faceverify_app) intentionally has no DDL. Apply the schema first with
+  # deploy/k8s/migrate-job.example.yaml (--migrate-only) and the DDL role, then roll out.
+  Storage__AutoMigrate: "false"
+  Storage__CommandTimeoutSeconds: "5"
+  # ConnectionStrings__Postgres is supplied by the Secret.
+
+  # Commercial-friendly default. For passive anti-spoof, switch to buffalo_l (512-d,
+  # SupportsLiveness=true) only if you have the required rights.
+  Engine__Mode: "Native"
+  Engine__ModelId: "yunet-sface"
+  Engine__EmbeddingDimension: "128"
+  Engine__SupportsLiveness: "false"
+  # yunet-sface is Apache-2.0, so no non-commercial acknowledgement is needed. Set this to
+  # "true" only if you switch to a non-commercial pack and actually hold the required rights.
+  Engine__CommercialUseAcknowledged: "false"
+  Engine__Native__LibraryPath: "/opt/facedetect/libfacedetect.so"
+  Engine__Native__ModelPath: "/models/yunet-sface.gguf"
+  Engine__Native__Workers: "4"
+  Engine__Native__QueueCapacityPerWorker: "64"
+  Engine__Native__QueueTimeoutMs: "250"
+  Engine__Native__TempDirectory: "/tmp/faceverify-engine"
+
+  Face__MatchThreshold: "0.35"
+  Face__RequireLivenessOnVerify: "false"
+  Face__Enrollment__MinImages: "1"
+  Face__Enrollment__MaxImages: "5"
+  Face__Enrollment__RequireLiveness: "false"
+  Face__Enrollment__MinDetectionScore: "0.60"
+  Face__Enrollment__MinFaceAreaRatio: "0.02"
+  Face__Enrollment__MinPairwiseSimilarity: "0.50"
+
+  Images__MinBytes: "1024"
+  Images__MaxBytes: "4194304"
+  Images__MaxWidth: "8192"
+  Images__MaxHeight: "8192"
+  Images__MaxPixels: "16000000"
+
+  Limits__VerifyRequestsPerSecond: "500"
+  Limits__VerifyBurst: "1000"
+  Limits__EnrollRequestsPerSecond: "20"
+  Limits__EnrollBurst: "40"
+  Limits__AdminRequestsPerSecond: "10"
+  Limits__AdminBurst: "20"
+  Limits__RequestTimeoutSeconds: "30"
+  Limits__DisableRateLimiting: "false"
+
+  Audit__Enabled: "true"
+  Audit__VerificationSampleRate: "0.1"
+  Audit__QueueCapacity: "100000"
+  Audit__BatchSize: "256"
+  Audit__FlushIntervalMs: "250"
+
+  Security__CurrentKekVersion: "1"
+  Security__ApiKeyCacheSeconds: "60"
+  # Security__Keys__*, Security__ApiKeyPepperBase64, Security__AuditHmacBase64 and
+  # Security__AdminKeySha256 are supplied by the Secret.

@@ -1,0 +1,38 @@
+# Example volumes for the model pack and the native library.
+#
+# Requirements:
+#   - Both are mounted read-only into the pod.
+#   - Multiple replicas on different nodes need ReadWriteMany, or use a per-node cache
+#     strategy instead.
+#   - Set storageClassName to a class that supports the requested access mode.
+#
+# Populate the volumes with a one-off pod/job or pre-provision them in your storage system.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: faceverify-models
+  namespace: faceverify
+  labels:
+    app.kubernetes.io/name: faceverify
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: REPLACE_WITH_RWX_STORAGE_CLASS
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: faceverify-native
+  namespace: faceverify
+  labels:
+    app.kubernetes.io/name: faceverify
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: REPLACE_WITH_RWX_STORAGE_CLASS
+  resources:
+    requests:
+      storage: 1Gi

@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: faceverify
+
+resources:
+  - namespace.yaml
+  - serviceaccount.yaml
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+  - hpa.yaml
+  - pdb.yaml
+  - ingress.yaml
+
+# The Secret is created out-of-band from your secret manager:
+#   kubectl -n faceverify create secret generic faceverify-secrets --from-env-file=.env.production
+#
+# PVCs are environment-specific; see pvc.example.yaml and deploy/README.md.

@@ -1,0 +1,82 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Overview";
+}
+
+<section class="hero">
+    <h1>FaceVerify client integration</h1>
+    <p>
+        A server-rendered ASP.NET Core client that enrolls subjects, verifies faces, and runs
+        liveness checks against the FaceVerify API over real HTTP. Uploads are streamed to the
+        API and never written to disk by this app.
+    </p>
+</section>
+
+<div class="grid">
+    <article class="card">
+        <h2>API connection</h2>
+        <dl class="kv">
+            <dt>Base URL</dt>
+            <dd><code>@Model.Options.BaseUrl</code></dd>
+            <dt>API key</dt>
+            <dd><code>@Model.Options.MaskedApiKey</code></dd>
+            <dt>Dev headers</dt>
+            <dd>@(Model.Options.EnableDevHeaders ? "enabled (mock engine)" : "disabled")</dd>
+        </dl>
+
+        @if (!Model.Options.IsConfigured)
+        {
+            <p class="badge warning">Not configured</p>
+        }
+        else if (Model.Health is null)
+        {
+            <p class="badge">Not checked</p>
+        }
+        else if (Model.Health.Success)
+        {
+            <p class="badge success">Live: @Model.Health.Value!.Status</p>
+            <p class="muted">
+                Engine <code>@Model.Health.Value!.Engine</code> &middot;
+                checked @Model.Health.Value!.CheckedAt.ToLocalTime().ToString("HH:mm:ss")
+            </p>
+        }
+        else
+        {
+            <partial name="_ApiError" model="Model.Health.Error" />
+        }
+    </article>
+
+    <article class="card">
+        <h2>What this client does</h2>
+        <ul class="list">
+            <li>Builds the same multipart API calls a third-party service would.</li>
+            <li>Forwards a tenant API key as <code>Authorization: Bearer</code>.</li>
+            <li>Surfaces the API error envelope: code, message, and request ID.</li>
+            <li>Keeps biometric images in memory only for the duration of the request.</li>
+        </ul>
+        <div class="actions">
+            <a class="button" asp-page="/Enroll">Enroll a face</a>
+            <a class="button secondary" asp-page="/Verify">Verify a face</a>
+        </div>
+    </article>
+</div>
+
+<section class="card">
+    <h2>Getting an API key</h2>
+    <p>
+        Create a tenant with the admin key, then store the returned API key in this app's
+        user-secrets (or the <code>FaceVerifyApi__ApiKey</code> environment variable).
+    </p>
+    <pre><code>$admin = @@{ "X-Admin-Key" = "dev-admin-key-change-me" }
+$tenant = Invoke-RestMethod -Method Post -Uri @(Model.Options.BaseUrl)/v1/admin/tenants `
+  -Headers $admin -ContentType application/json -Body '{"name":"client-demo"}'
+$tenant.apiKey
+
+dotnet user-secrets set "FaceVerifyApi:ApiKey" $tenant.apiKey --project src/FaceVerify.Client</code></pre>
+    <p class="muted">
+        Tenant keys carry explicit scopes. Enrollment and deletion need <code>subjects:write</code>,
+        subject lookup needs <code>subjects:read</code>, and verification/liveness need
+        <code>verify</code>. The key created with the tenant has all three.
+    </p>
+</section>

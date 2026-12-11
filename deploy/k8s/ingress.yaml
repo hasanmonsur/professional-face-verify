@@ -1,0 +1,34 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: faceverify-api
+  namespace: faceverify
+  labels:
+    app.kubernetes.io/name: faceverify
+  annotations:
+    # Adapt to your ingress controller. These examples target ingress-nginx.
+    nginx.ingress.kubernetes.io/proxy-body-size: "21m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    # TLS 1.2+ is enforced by the controller's ssl-protocols setting. Keep it at the edge;
+    # the API emits HSTS when it sees an HTTPS request.
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - faceverify.example.com
+      secretName: faceverify-tls
+  rules:
+    - host: faceverify.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: faceverify-api
+                port:
+                  name: http
