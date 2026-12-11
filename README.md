@@ -1,3 +1,9 @@
+<p align="center">
+  <a href="https://github.com/hasanmonsur/professional-face-verify">
+    <img src="banner-image.jpeg" alt="FaceVerify — privacy-first 1:1 face verification service" width="100%">
+  </a>
+</p>
+
 # FaceVerify
 
 A privacy-first, production-oriented **1:1 face verification service** for .NET 10 and
